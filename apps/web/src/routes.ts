@@ -19,6 +19,8 @@ export enum RoutePath {
   ForgotPassword = '/forgot-password',
   ResetPassword = '/reset-password',
 
+  Chat = '/chat',
+
   NotFound = '/404',
 }
 
@@ -56,6 +58,11 @@ export const routesConfiguration: RoutesConfiguration = {
   [RoutePath.ResetPassword]: {
     scope: ScopeType.PUBLIC,
     layout: LayoutType.UNAUTHORIZED,
+  },
+
+  [RoutePath.Chat]: {
+    scope: ScopeType.PRIVATE,
+    layout: LayoutType.MAIN,
   },
 
   [RoutePath.NotFound]: {},
