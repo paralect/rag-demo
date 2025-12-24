@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Group, Paper, ScrollArea, Stack, Textarea, Title } from '@mantine/core';
 import { IconSend } from '@tabler/icons-react';
 import { ROLE } from 'pages/chat/constants';
@@ -8,10 +8,33 @@ import { chatApi } from 'resources/chat';
 import { ChatParams } from 'types';
 
 import Message from '../Message';
+import { getFormattedPrompt } from './utils';
+
+export interface MessageType {
+  role: ROLE;
+  text: string;
+}
 
 const ChatBox = () => {
-  const [message, setMessage] = useState<string>('');
-  const { mutate, data } = chatApi.useGenerateContent<ChatParams>();
+  const [messages, setMessages] = useState<MessageType[]>([]);
+  const [prompt, setPrompt] = useState<string>('');
+  const { mutate, data, isPending } = chatApi.useGenerateContent<ChatParams>();
+
+  const handleSend = () => {
+    if (prompt.trim()) {
+      setMessages([...messages, { role: ROLE.USER, text: prompt }]);
+
+      const recentMessages = messages.slice(-6);
+      mutate({ content: getFormattedPrompt(recentMessages, prompt) });
+      setPrompt('');
+    }
+  };
+
+  useEffect(() => {
+    if (data && !!messages.length) {
+      setMessages([...messages, { role: ROLE.ASSISTANT, text: data ?? '' }]);
+    }
+  }, [data]);
 
   return (
     <Paper w="70%" p="md" h="100wh">
@@ -19,26 +42,28 @@ const ChatBox = () => {
         <Stack gap="xl">
           <Title order={3}>Chat Box</Title>
 
-          <ScrollArea flex={1}>
+          <ScrollArea flex={1} mah="60vh" p={20}>
             <Stack>
               <Message role={ROLE.ASSISTANT} text="Ask me about your files." />
 
-              {message && <Message role={ROLE.USER} text={message} />}
+              {!!messages.length &&
+                messages.map((message) => <Message key={message.text} role={message.role} text={message.text} />)}
 
-              {data && <Message role={ROLE.ASSISTANT} text={data ?? ''} />}
+              {isPending && <Message role={ROLE.ASSISTANT} isLoading={isPending} />}
             </Stack>
           </ScrollArea>
         </Stack>
 
         <Group>
           <Textarea
-            size="md"
             placeholder="Ask a question about your documents..."
             autosize
             minRows={1}
+            maxRows={5}
             style={{ flex: 1 }}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            disabled={isPending}
           />
 
           <Stack justify="flex-end" h="100%">
@@ -46,7 +71,8 @@ const ChatBox = () => {
               variant="light"
               color="blue"
               rightSection={<IconSend size={16} />}
-              onClick={() => mutate({ content: message })}
+              onClick={handleSend}
+              disabled={isPending}
             >
               Send
             </Button>
