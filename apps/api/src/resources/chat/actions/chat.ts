@@ -13,5 +13,5 @@ async function handler(ctx: AppKoaContext<{ content: string }>) {
 }
 
 export default (router: AppRouter) => {
-  router.post('/chat', validateMiddleware(chatSchema), handler);
+  router.post('/', validateMiddleware(chatSchema), handler);
 };

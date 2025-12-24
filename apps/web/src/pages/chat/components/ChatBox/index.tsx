@@ -1,10 +1,18 @@
+import { useState } from 'react';
 import { Button, Group, Paper, ScrollArea, Stack, Textarea, Title } from '@mantine/core';
 import { IconSend } from '@tabler/icons-react';
 import { ROLE } from 'pages/chat/constants';
 
+import { chatApi } from 'resources/chat';
+
+import { ChatParams } from 'types';
+
 import Message from '../Message';
 
 const ChatBox = () => {
+  const [message, setMessage] = useState<string>('');
+  const { mutate, data } = chatApi.useGenerateContent<ChatParams>();
+
   return (
     <Paper w="70%" p="md" h="100wh">
       <Stack justify="space-between" h="100%">
@@ -15,7 +23,9 @@ const ChatBox = () => {
             <Stack>
               <Message role={ROLE.ASSISTANT} text="Ask me about your files." />
 
-              <Message role={ROLE.USER} text="Summarize the contract." />
+              {message && <Message role={ROLE.USER} text={message} />}
+
+              {data && <Message role={ROLE.ASSISTANT} text={data ?? ''} />}
             </Stack>
           </ScrollArea>
         </Stack>
@@ -27,10 +37,17 @@ const ChatBox = () => {
             autosize
             minRows={1}
             style={{ flex: 1 }}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
           />
 
           <Stack justify="flex-end" h="100%">
-            <Button variant="light" color="blue" rightSection={<IconSend size={16} />}>
+            <Button
+              variant="light"
+              color="blue"
+              rightSection={<IconSend size={16} />}
+              onClick={() => mutate({ content: message })}
+            >
               Send
             </Button>
           </Stack>
