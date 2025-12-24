@@ -12,6 +12,7 @@ const schema = z.object({
   IS_DEV: z.preprocess(() => process.env.APP_ENV === 'development', z.boolean()),
   PORT: z.coerce.number().optional().default(3001),
   API_URL: z.string(),
+  OPENAI_API_KEY: z.string(),
   WEB_URL: z.string(),
   MONGO_URI: z.string(),
   MONGO_DB_NAME: z.string(),

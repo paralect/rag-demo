@@ -1,3 +1,5 @@
+import 'dotenv/config';
+
 import cors from '@koa/cors';
 import { koaBody } from 'koa-body';
 import helmet from 'koa-helmet';
