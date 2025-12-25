@@ -1,5 +1,5 @@
 import { Flex, Loader, Paper, Text } from '@mantine/core';
-import { ROLE } from 'pages/chat/constants';
+import { ROLE } from 'pages/chat/types';
 
 interface MessageProps {
   role: ROLE;

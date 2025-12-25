@@ -1,19 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Button, Group, Paper, ScrollArea, Stack, Textarea, Title } from '@mantine/core';
 import { IconSend } from '@tabler/icons-react';
-import { ROLE } from 'pages/chat/constants';
+import { MessageType, ROLE } from 'pages/chat/types';
+import { getFormattedPrompt } from 'pages/chat/utils';
 
 import { chatApi } from 'resources/chat';
 
 import { ChatParams } from 'types';
 
 import Message from '../Message';
-import { getFormattedPrompt } from './utils';
-
-export interface MessageType {
-  role: ROLE;
-  text: string;
-}
 
 const ChatBox = () => {
   const [messages, setMessages] = useState<MessageType[]>([]);
