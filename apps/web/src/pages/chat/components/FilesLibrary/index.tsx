@@ -1,64 +1,112 @@
-import { Badge, Button, Checkbox, Flex, Group, Paper, ScrollArea, Stack, Text, Title } from '@mantine/core';
-import { Dropzone } from '@mantine/dropzone';
+import { Badge, Button, Checkbox, Flex, Group, Loader, Paper, ScrollArea, Stack, Text, Title } from '@mantine/core';
+import { Dropzone, MIME_TYPES } from '@mantine/dropzone';
+import { notifications } from '@mantine/notifications';
 import { IconTrash } from '@tabler/icons-react';
+import { formatFileSize } from 'pages/chat/utils';
+
+import { chatApi } from 'resources/chat';
+
+import { FILE_STATUS } from 'types';
 
 const FilesLibrary = () => {
+  const { data: files = [], isLoading } = chatApi.useListFiles();
+  const { mutate: uploadFile, isPending: isUploading } = chatApi.useUploadFile();
+  const { mutate: deleteFile } = chatApi.useDeleteFile();
+
+  const handleDrop = (files: File[]) => {
+    files.forEach((file) => {
+      uploadFile(file, {
+        onSuccess: () => {
+          notifications.show({
+            title: 'Success',
+            message: `File ${file.name} uploaded successfully`,
+            color: 'green',
+          });
+        },
+        onError: (error) => {
+          notifications.show({
+            title: 'Error',
+            message: error.message || 'Failed to upload file',
+            color: 'red',
+          });
+        },
+      });
+    });
+  };
+
+  const handleDelete = (fileName: string) => {
+    deleteFile(fileName, {
+      onSuccess: () => {
+        notifications.show({
+          title: 'Success',
+          message: 'File deleted successfully',
+          color: 'green',
+        });
+      },
+      onError: (error) => {
+        notifications.show({
+          title: 'Error',
+          message: error.message || 'Failed to delete file',
+          color: 'red',
+        });
+      },
+    });
+  };
+
   return (
-    <Paper w="30%" p="md" h="100wh">
+    <Paper w="30%" p="md">
       <Stack justify="space-between" h="100%">
         <Stack gap="xl">
           <Title order={3}>Files Library</Title>
+          <Text size="sm" c="dimmed">
+            Select files to chat about them.
+          </Text>
 
-          <Dropzone onDrop={() => {}} multiple>
+          <Dropzone
+            onDrop={handleDrop}
+            multiple
+            loading={isUploading}
+            accept={[MIME_TYPES.doc, MIME_TYPES.docx, MIME_TYPES.pdf]}
+          >
             <Text ta="center" size="sm">
-              Drag files here or click to upload
+              {isUploading ? 'Uploading...' : 'Drag files here or click to upload'}
             </Text>
           </Dropzone>
 
-          <ScrollArea>
-            <Stack gap="0">
-              <Group justify="space-between">
-                <Checkbox label="contract.pdf" />
+          <ScrollArea mah="60vh">
+            {isLoading ? (
+              <Flex justify="center" p="md">
+                <Loader size="sm" />
+              </Flex>
+            ) : files.length === 0 ? (
+              <Text ta="center" size="sm" c="dimmed" p="md">
+                No files uploaded yet
+              </Text>
+            ) : (
+              <Stack gap={0}>
+                {files.map((file) => (
+                  <Group key={file.fileName} justify="space-between" p="xs">
+                    <Checkbox label={file.originalName} disabled={file.status !== FILE_STATUS.READY} />
 
-                <Flex align="center" gap="0">
-                  <Badge color="green">ready</Badge>
+                    <Flex align="center" gap="xs">
+                      <Badge color="green" size="sm">
+                        {file.status}
+                      </Badge>
 
-                  <Button variant="transparent" color="red" size="xs" onClick={() => {}}>
-                    <IconTrash size={16} />
-                  </Button>
-                </Flex>
-              </Group>
+                      <Text size="xs" c="dimmed">
+                        {formatFileSize(file.size)}
+                      </Text>
 
-              <Group justify="space-between">
-                <Checkbox label="notes.txt" />
-
-                <Flex align="center" gap="0">
-                  <Badge color="yellow">processing</Badge>
-
-                  <Button variant="transparent" color="red" size="xs" onClick={() => {}}>
-                    <IconTrash size={16} />
-                  </Button>
-                </Flex>
-              </Group>
-
-              <Group justify="space-between">
-                <Checkbox label="spec.docx" />
-
-                <Flex align="center" gap="0">
-                  <Badge color="red">error</Badge>
-
-                  <Button variant="transparent" color="red" size="xs" onClick={() => {}}>
-                    <IconTrash size={16} />
-                  </Button>
-                </Flex>
-              </Group>
-            </Stack>
+                      <Button variant="transparent" color="red" size="xs" onClick={() => handleDelete(file.fileName)}>
+                        <IconTrash size={16} />
+                      </Button>
+                    </Flex>
+                  </Group>
+                ))}
+              </Stack>
+            )}
           </ScrollArea>
         </Stack>
-
-        <Button variant="light" color="red">
-          Clear library
-        </Button>
       </Stack>
     </Paper>
   );

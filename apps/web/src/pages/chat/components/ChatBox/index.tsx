@@ -32,7 +32,7 @@ const ChatBox = () => {
   }, [data]);
 
   return (
-    <Paper w="70%" p="md" h="100wh">
+    <Paper w="70%" p="md">
       <Stack justify="space-between" h="100%">
         <Stack gap="xl">
           <Title order={3}>Chat Box</Title>
