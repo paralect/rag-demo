@@ -5,5 +5,15 @@ import cloudStorageService from './cloud-storage/cloud-storage.service';
 import emailService from './email/email.service';
 import * as googleService from './google/google.service';
 import socketService from './socket/socket.service';
+import { storage } from './file-storage';
 
-export { analyticsService, authService, chatService, cloudStorageService, emailService, googleService, socketService };
+export {
+  analyticsService,
+  authService,
+  chatService,
+  cloudStorageService,
+  emailService,
+  googleService,
+  socketService,
+  storage,
+};

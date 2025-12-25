@@ -73,7 +73,7 @@ const FilesLibrary = () => {
             </Text>
           </Dropzone>
 
-          <ScrollArea mah="60vh">
+          <ScrollArea mah="50vh" pr={20}>
             {isLoading ? (
               <Flex justify="center" p="md">
                 <Loader size="sm" />
@@ -89,15 +89,21 @@ const FilesLibrary = () => {
                     <Checkbox label={file.originalName} disabled={file.status !== FILE_STATUS.READY} />
 
                     <Flex align="center" gap="xs">
-                      <Badge color="green" size="sm">
-                        {file.status}
-                      </Badge>
-
                       <Text size="xs" c="dimmed">
                         {formatFileSize(file.size)}
                       </Text>
 
-                      <Button variant="transparent" color="red" size="xs" onClick={() => handleDelete(file.fileName)}>
+                      <Badge color="green" size="sm">
+                        {file.status}
+                      </Badge>
+
+                      <Button
+                        variant="transparent"
+                        color="red"
+                        size="xs"
+                        px={0}
+                        onClick={() => handleDelete(file.fileName)}
+                      >
                         <IconTrash size={16} />
                       </Button>
                     </Flex>
