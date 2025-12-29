@@ -1,3 +1,4 @@
+import { FILE_STATUS } from 'enums';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
 import { copyFile, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
@@ -10,6 +11,7 @@ import { FileInfo, SaveParsedResult, SaveRawResult, Storage } from './storage.in
 
 const RAW_DIR = join(process.cwd(), 'upload/raw');
 const PARSED_DIR = join(process.cwd(), 'upload/parsed');
+const STATUS_FILE = join(process.cwd(), 'upload/statuses.json');
 
 const ensureDirectories = () => {
   if (!existsSync(RAW_DIR)) {
@@ -18,6 +20,19 @@ const ensureDirectories = () => {
   if (!existsSync(PARSED_DIR)) {
     mkdirSync(PARSED_DIR, { recursive: true });
   }
+};
+
+const loadStatuses = async (): Promise<Record<string, FILE_STATUS>> => {
+  try {
+    const content = await readFile(STATUS_FILE, 'utf-8');
+    return JSON.parse(content);
+  } catch (error) {
+    return {};
+  }
+};
+
+const saveStatuses = async (statuses: Record<string, FILE_STATUS>): Promise<void> => {
+  await writeFile(STATUS_FILE, JSON.stringify(statuses, null, 2), 'utf-8');
 };
 
 const extractOriginalName = (fileName: string): string => {
@@ -86,17 +101,27 @@ class LocalStorage implements Storage {
 
     try {
       const files = await readdir(RAW_DIR);
+      const statuses = await loadStatuses();
 
       const result = await Promise.all(
         files.map(async (safeFileName) => {
           const filePath = join(RAW_DIR, safeFileName);
           const stats = await stat(filePath);
 
+          const parsedFilePath = join(PARSED_DIR, `${safeFileName}.txt`);
+          const hasParsedFile = existsSync(parsedFilePath);
+
+          let status = statuses[safeFileName];
+          if (!status) {
+            status = hasParsedFile ? FILE_STATUS.READY : FILE_STATUS.PROCESSING;
+          }
+
           return {
             fileName: safeFileName,
             originalName: extractOriginalName(safeFileName),
             size: stats.size,
             uploadedAt: stats.birthtime,
+            status,
           };
         }),
       );
@@ -107,6 +132,17 @@ class LocalStorage implements Storage {
     } catch (error) {
       return [];
     }
+  }
+
+  async updateFileStatus(fileId: string, status: FILE_STATUS): Promise<void> {
+    const statuses = await loadStatuses();
+    statuses[fileId] = status;
+    await saveStatuses(statuses);
+  }
+
+  async getFileStatus(fileId: string): Promise<FILE_STATUS | null> {
+    const statuses = await loadStatuses();
+    return statuses[fileId] || null;
   }
 }
 

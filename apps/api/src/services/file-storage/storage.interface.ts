@@ -1,3 +1,5 @@
+import { FILE_STATUS } from 'enums';
+
 import { BackendFile } from 'types';
 
 export interface SaveRawResult {
@@ -14,6 +16,7 @@ export interface FileInfo {
   originalName: string;
   size: number;
   uploadedAt: Date;
+  status: FILE_STATUS;
 }
 
 export interface Storage {
@@ -22,4 +25,6 @@ export interface Storage {
   readParsed: (fileId: string) => Promise<string>;
   delete: (fileId: string) => Promise<void>;
   listFiles: () => Promise<FileInfo[]>;
+  updateFileStatus: (fileId: string, status: FILE_STATUS) => Promise<void>;
+  getFileStatus: (fileId: string) => Promise<FILE_STATUS | null>;
 }

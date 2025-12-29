@@ -62,14 +62,9 @@ const FilesLibrary = () => {
             Select files to chat about them.
           </Text>
 
-          <Dropzone
-            onDrop={handleDrop}
-            multiple
-            loading={isUploading}
-            accept={[MIME_TYPES.doc, MIME_TYPES.docx, MIME_TYPES.pdf]}
-          >
+          <Dropzone onDrop={handleDrop} multiple loading={isUploading} accept={[MIME_TYPES.docx, MIME_TYPES.pdf]}>
             <Text ta="center" size="sm">
-              {isUploading ? 'Uploading...' : 'Drag files here or click to upload'}
+              {isUploading ? 'Uploading...' : 'Drag files here or click to upload (PDF and DOCX only)'}
             </Text>
           </Dropzone>
 

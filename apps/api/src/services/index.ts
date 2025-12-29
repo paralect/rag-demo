@@ -4,6 +4,7 @@ import * as chatService from './chat/chat.service';
 import cloudStorageService from './cloud-storage/cloud-storage.service';
 import emailService from './email/email.service';
 import * as googleService from './google/google.service';
+import parserService from './parser/parser.service';
 import socketService from './socket/socket.service';
 import { storage } from './file-storage';
 
@@ -14,6 +15,7 @@ export {
   cloudStorageService,
   emailService,
   googleService,
+  parserService,
   socketService,
   storage,
 };
