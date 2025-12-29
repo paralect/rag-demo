@@ -1,7 +1,7 @@
+import { FILE_STATUS } from 'enums';
 import { z } from 'zod';
 
 import { chatSchema } from 'schemas';
-import { FILE_STATUS } from 'enums';
 
 export type ChatParams = z.infer<typeof chatSchema>;
 

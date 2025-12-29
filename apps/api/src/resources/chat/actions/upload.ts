@@ -3,7 +3,7 @@ import { FILE_STATUS } from 'enums';
 import { chunkService } from 'resources/chunk';
 
 import { validateMiddleware } from 'middlewares';
-import { parserService, storage } from 'services';
+import { getEmbeddings, parserService, storage } from 'services';
 import { textUtil } from 'utils';
 
 import ioEmitter from 'io-emitter';
@@ -47,14 +47,7 @@ async function parseFileAsync(fileName: string, filePath: string, originalName: 
 
     const savedChunksCount = await chunkService.countDocuments({ fileId: fileName });
 
-    if (savedChunksCount === chunks.length) {
-      await storage.updateFileStatus(fileName, FILE_STATUS.READY);
-
-      ioEmitter.publishToUser(userId, 'file:status', {
-        fileName,
-        status: FILE_STATUS.READY,
-      });
-    } else {
+    if (savedChunksCount !== chunks.length) {
       const errorMessage = `Failed to save all chunks. Expected ${chunks.length}, saved ${savedChunksCount}`;
       await storage.updateFileStatus(fileName, FILE_STATUS.ERROR, errorMessage);
 
@@ -63,7 +56,27 @@ async function parseFileAsync(fileName: string, filePath: string, originalName: 
         status: FILE_STATUS.ERROR,
         error: errorMessage,
       });
+      return;
     }
+
+    const embeddings = await getEmbeddings(chunks);
+
+    const savedChunks = await chunkService.find({ fileId: fileName }, {}, { sort: { index: 1 } });
+
+    await Promise.all(
+      savedChunks.results.map(async (chunk, index) => {
+        await chunkService.updateOne({ chunkId: chunk.chunkId }, () => ({
+          embedding: embeddings[index],
+        }));
+      }),
+    );
+
+    await storage.updateFileStatus(fileName, FILE_STATUS.READY);
+
+    ioEmitter.publishToUser(userId, 'file:status', {
+      fileName,
+      status: FILE_STATUS.READY,
+    });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     await storage.updateFileStatus(fileName, FILE_STATUS.ERROR, errorMessage);
