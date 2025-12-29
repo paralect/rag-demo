@@ -1,3 +1,4 @@
+import 'resources/chat/chat.handlers';
 import 'resources/user/user.handlers';
 
 import { FC, Fragment, ReactElement, useEffect } from 'react';

@@ -2,6 +2,7 @@ import { Badge, Button, Checkbox, Flex, Group, Loader, Paper, ScrollArea, Stack,
 import { Dropzone, MIME_TYPES } from '@mantine/dropzone';
 import { notifications } from '@mantine/notifications';
 import { IconTrash } from '@tabler/icons-react';
+import { FILE_STATUS_COLORS } from 'pages/chat/constants';
 import { formatFileSize } from 'pages/chat/utils';
 
 import { chatApi } from 'resources/chat';
@@ -88,7 +89,7 @@ const FilesLibrary = () => {
                         {formatFileSize(file.size)}
                       </Text>
 
-                      <Badge color="green" size="sm">
+                      <Badge color={FILE_STATUS_COLORS[file.status]} size="sm">
                         {file.status}
                       </Badge>
 
