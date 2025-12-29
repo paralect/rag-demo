@@ -5,5 +5,6 @@ import objectUtil from './object.util';
 import promiseUtil from './promise.util';
 import routeUtil from './routes.util';
 import * as securityUtil from './security.util';
+import * as textUtil from './text.util';
 
-export { caseUtil, configUtil, cookieUtil, objectUtil, promiseUtil, routeUtil, securityUtil };
+export { caseUtil, configUtil, cookieUtil, objectUtil, promiseUtil, routeUtil, securityUtil, textUtil };

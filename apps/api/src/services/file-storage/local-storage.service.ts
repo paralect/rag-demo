@@ -1,46 +1,23 @@
 import { FILE_STATUS } from 'enums';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
-import { copyFile, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
+import { copyFile, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
 
+import { chunkService } from 'resources/chunk';
+import { fileService } from 'resources/file';
+
 import { BackendFile } from 'types';
 
-import { FileInfo, SaveParsedResult, SaveRawResult, Storage } from './storage.interface';
+import { FileInfo, SaveChunksResult, SaveRawResult, Storage } from './storage.interface';
 
 const RAW_DIR = join(process.cwd(), 'upload/raw');
-const PARSED_DIR = join(process.cwd(), 'upload/parsed');
-const STATUS_FILE = join(process.cwd(), 'upload/statuses.json');
 
 const ensureDirectories = () => {
   if (!existsSync(RAW_DIR)) {
     mkdirSync(RAW_DIR, { recursive: true });
   }
-  if (!existsSync(PARSED_DIR)) {
-    mkdirSync(PARSED_DIR, { recursive: true });
-  }
-};
-
-const loadStatuses = async (): Promise<Record<string, FILE_STATUS>> => {
-  try {
-    const content = await readFile(STATUS_FILE, 'utf-8');
-    return JSON.parse(content);
-  } catch (error) {
-    return {};
-  }
-};
-
-const saveStatuses = async (statuses: Record<string, FILE_STATUS>): Promise<void> => {
-  await writeFile(STATUS_FILE, JSON.stringify(statuses, null, 2), 'utf-8');
-};
-
-const extractOriginalName = (fileName: string): string => {
-  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i;
-  if (uuidPattern.test(fileName)) {
-    return fileName.replace(uuidPattern, '');
-  }
-  return fileName;
 };
 
 class LocalStorage implements Storage {
@@ -62,26 +39,40 @@ class LocalStorage implements Storage {
     };
   }
 
-  async saveParsed(fileId: string, text: string): Promise<SaveParsedResult> {
-    ensureDirectories();
+  async createFile(fileId: string, originalName: string): Promise<void> {
+    await fileService.insertOne({
+      _id: fileId,
+      originalName,
+      status: FILE_STATUS.PROCESSING,
+      uploadedAt: new Date(),
+    });
+  }
 
-    const filePath = join(PARSED_DIR, `${fileId}.txt`);
-    await writeFile(filePath, text, 'utf-8');
+  async saveChunks(fileId: string, chunks: string[]): Promise<SaveChunksResult> {
+    const chunkIds: string[] = [];
+
+    await Promise.all(
+      chunks.map(async (text, index) => {
+        const chunkId = randomUUID();
+        chunkIds.push(chunkId);
+
+        await chunkService.insertOne({
+          chunkId,
+          fileId,
+          text,
+          index,
+        });
+      }),
+    );
 
     return {
-      path: filePath,
+      chunkIds,
     };
   }
 
-  async readParsed(fileId: string): Promise<string> {
-    const filePath = join(PARSED_DIR, `${fileId}.txt`);
-
-    try {
-      const content = await readFile(filePath, 'utf-8');
-      return content;
-    } catch (error) {
-      throw new Error(`Failed to read parsed file: ${fileId}`);
-    }
+  async getChunks(fileId: string): Promise<string[]> {
+    const result = await chunkService.find({ fileId }, {}, { sort: { index: 1 } });
+    return result.results.map((chunk) => chunk.text);
   }
 
   async delete(fileId: string): Promise<void> {
@@ -90,43 +81,44 @@ class LocalStorage implements Storage {
       await unlink(rawFilePath);
     } catch (error) {}
 
-    const parsedFilePath = join(PARSED_DIR, `${fileId}.txt`);
-    try {
-      await unlink(parsedFilePath);
-    } catch (error) {}
+    await chunkService.deleteSoft({ fileId });
+
+    await fileService.deleteSoft({ _id: fileId as unknown as never });
   }
 
   async listFiles(): Promise<FileInfo[]> {
     ensureDirectories();
 
     try {
-      const files = await readdir(RAW_DIR);
-      const statuses = await loadStatuses();
+      const filesResult = await fileService.find({}, {}, { sort: { uploadedAt: -1 } });
+      const files = filesResult.results as Array<{
+        _id: string;
+        originalName: string;
+        uploadedAt: Date;
+        status: FILE_STATUS;
+      }>;
 
       const result = await Promise.all(
-        files.map(async (safeFileName) => {
-          const filePath = join(RAW_DIR, safeFileName);
-          const stats = await stat(filePath);
+        files.map(async (file) => {
+          const filePath = join(RAW_DIR, file._id);
+          let size = 0;
 
-          const parsedFilePath = join(PARSED_DIR, `${safeFileName}.txt`);
-          const hasParsedFile = existsSync(parsedFilePath);
-
-          let status = statuses[safeFileName];
-          if (!status) {
-            status = hasParsedFile ? FILE_STATUS.READY : FILE_STATUS.PROCESSING;
+          try {
+            const stats = await stat(filePath);
+            size = stats.size;
+          } catch (error) {
+            // File might not exist in filesystem
           }
 
           return {
-            fileName: safeFileName,
-            originalName: extractOriginalName(safeFileName),
-            size: stats.size,
-            uploadedAt: stats.birthtime,
-            status,
+            fileName: file._id,
+            originalName: file.originalName,
+            size,
+            uploadedAt: file.uploadedAt,
+            status: file.status,
           };
         }),
       );
-
-      result.sort((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime());
 
       return result;
     } catch (error) {
@@ -134,15 +126,18 @@ class LocalStorage implements Storage {
     }
   }
 
-  async updateFileStatus(fileId: string, status: FILE_STATUS): Promise<void> {
-    const statuses = await loadStatuses();
-    statuses[fileId] = status;
-    await saveStatuses(statuses);
+  async updateFileStatus(fileId: string, status: FILE_STATUS, error?: string): Promise<void> {
+    const updateData: Partial<{ status: FILE_STATUS; error?: string }> = { status };
+    if (error) {
+      updateData.error = error;
+    }
+
+    await fileService.updateOne({ _id: fileId as unknown as never }, () => updateData);
   }
 
   async getFileStatus(fileId: string): Promise<FILE_STATUS | null> {
-    const statuses = await loadStatuses();
-    return statuses[fileId] || null;
+    const file = await fileService.findOne({ _id: fileId as unknown as never });
+    return (file as { status: FILE_STATUS } | null)?.status || null;
   }
 }
 

@@ -7,8 +7,8 @@ export interface SaveRawResult {
   fileName: string;
 }
 
-export interface SaveParsedResult {
-  path: string;
+export interface SaveChunksResult {
+  chunkIds: string[];
 }
 
 export interface FileInfo {
@@ -21,10 +21,11 @@ export interface FileInfo {
 
 export interface Storage {
   saveRaw: (file: BackendFile, originalName: string) => Promise<SaveRawResult>;
-  saveParsed: (fileId: string, text: string) => Promise<SaveParsedResult>;
-  readParsed: (fileId: string) => Promise<string>;
+  createFile: (fileId: string, originalName: string) => Promise<void>;
+  saveChunks: (fileId: string, chunks: string[]) => Promise<SaveChunksResult>;
+  getChunks: (fileId: string) => Promise<string[]>;
   delete: (fileId: string) => Promise<void>;
   listFiles: () => Promise<FileInfo[]>;
-  updateFileStatus: (fileId: string, status: FILE_STATUS) => Promise<void>;
+  updateFileStatus: (fileId: string, status: FILE_STATUS, error?: string) => Promise<void>;
   getFileStatus: (fileId: string) => Promise<FILE_STATUS | null>;
 }

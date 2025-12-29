@@ -1,7 +1,10 @@
 import { FILE_STATUS } from 'enums';
 
+import { chunkService } from 'resources/chunk';
+
 import { validateMiddleware } from 'middlewares';
 import { parserService, storage } from 'services';
+import { textUtil } from 'utils';
 
 import ioEmitter from 'io-emitter';
 
@@ -15,7 +18,7 @@ async function handler(ctx: AppKoaContext<{ file: BackendFile }>) {
   const originalName = file.originalFilename ?? 'file';
   const { fileName, path: filePath } = await storage.saveRaw(file, originalName);
 
-  await storage.updateFileStatus(fileName, FILE_STATUS.PROCESSING);
+  await storage.createFile(fileName, originalName);
 
   ioEmitter.publishToUser(user._id, 'file:status', {
     fileName,
@@ -39,21 +42,36 @@ async function parseFileAsync(fileName: string, filePath: string, originalName: 
   try {
     const text = await parserService.parse(filePath, originalName);
 
-    await storage.saveParsed(fileName, text);
+    const chunks = textUtil.chunkText(text);
+    await storage.saveChunks(fileName, chunks);
 
-    await storage.updateFileStatus(fileName, FILE_STATUS.READY);
+    const savedChunksCount = await chunkService.countDocuments({ fileId: fileName });
 
-    ioEmitter.publishToUser(userId, 'file:status', {
-      fileName,
-      status: FILE_STATUS.READY,
-    });
+    if (savedChunksCount === chunks.length) {
+      await storage.updateFileStatus(fileName, FILE_STATUS.READY);
+
+      ioEmitter.publishToUser(userId, 'file:status', {
+        fileName,
+        status: FILE_STATUS.READY,
+      });
+    } else {
+      const errorMessage = `Failed to save all chunks. Expected ${chunks.length}, saved ${savedChunksCount}`;
+      await storage.updateFileStatus(fileName, FILE_STATUS.ERROR, errorMessage);
+
+      ioEmitter.publishToUser(userId, 'file:status', {
+        fileName,
+        status: FILE_STATUS.ERROR,
+        error: errorMessage,
+      });
+    }
   } catch (error) {
-    await storage.updateFileStatus(fileName, FILE_STATUS.ERROR);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    await storage.updateFileStatus(fileName, FILE_STATUS.ERROR, errorMessage);
 
     ioEmitter.publishToUser(userId, 'file:status', {
       fileName,
       status: FILE_STATUS.ERROR,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: errorMessage,
     });
   }
 }

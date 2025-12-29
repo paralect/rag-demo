@@ -1,6 +1,8 @@
 export const DATABASE_DOCUMENTS = {
   USERS: 'users',
   TOKENS: 'tokens',
+  CHUNKS: 'chunks',
+  FILES: 'files',
 };
 
 export const COOKIES = {
