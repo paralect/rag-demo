@@ -86,9 +86,21 @@ const FilesLibrary = ({ selectedFiles, onSelectedFilesChange }: FilesLibraryProp
             ) : (
               <Stack gap={0}>
                 {files.map((file) => (
-                  <Group key={file.fileName} justify="space-between" p="xs">
+                  <Group key={file.fileName} justify="space-between" px={0} py="xs">
                     <Checkbox
-                      label={file.originalName}
+                      label={
+                        <Text
+                          size="sm"
+                          style={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            maxWidth: '160px',
+                          }}
+                        >
+                          {file.originalName}
+                        </Text>
+                      }
                       disabled={file.status !== FILE_STATUS.READY}
                       checked={selectedFiles.includes(file.fileName)}
                       onChange={(e) => {
