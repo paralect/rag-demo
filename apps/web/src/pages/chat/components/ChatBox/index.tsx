@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, Group, Paper, ScrollArea, Stack, Textarea, Title } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { IconSend } from '@tabler/icons-react';
 import { MessageType, ROLE } from 'pages/chat/types';
 
@@ -20,6 +21,15 @@ const ChatBox = ({ selectedFileIds }: ChatBoxProps) => {
 
   const handleSend = () => {
     if (prompt.trim()) {
+      if (!selectedFileIds.length) {
+        notifications.show({
+          title: 'Error',
+          message: 'Please select at least one file in Files Library',
+          color: 'red',
+        });
+        return;
+      }
+
       setMessages([...messages, { role: ROLE.USER, text: prompt }]);
 
       const recentMessages = messages.slice(-6);

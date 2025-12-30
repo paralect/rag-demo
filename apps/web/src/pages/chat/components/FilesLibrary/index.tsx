@@ -95,7 +95,7 @@ const FilesLibrary = ({ selectedFiles, onSelectedFilesChange }: FilesLibraryProp
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
-                            maxWidth: '160px',
+                            maxWidth: file.status === FILE_STATUS.READY ? '160px' : '100px',
                           }}
                         >
                           {file.originalName}
