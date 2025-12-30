@@ -1,13 +1,26 @@
 import { validateMiddleware } from 'middlewares';
-import { chatService } from 'services';
+import { chatService, getEmbedding, vectorSearch } from 'services';
 
 import { chatSchema } from 'schemas';
 import { AppKoaContext, AppRouter } from 'types';
 
-async function handler(ctx: AppKoaContext<{ content: string }>) {
-  const { content } = ctx.validatedData;
+async function handler(
+  ctx: AppKoaContext<{
+    content: string;
+    selectedFileIds?: string[];
+  }>,
+) {
+  const { content, selectedFileIds } = ctx.validatedData;
 
-  const response = await chatService.generateContent(content);
+  const queryEmbedding = await getEmbedding(content);
+
+  let relevantChunks: string[] = [];
+  if (selectedFileIds && selectedFileIds.length > 0) {
+    const searchResults = await vectorSearch(queryEmbedding, selectedFileIds, 10);
+    relevantChunks = searchResults.map((result) => result.text);
+  }
+
+  const response = await chatService.generateContent(content, relevantChunks);
 
   ctx.body = response;
 }

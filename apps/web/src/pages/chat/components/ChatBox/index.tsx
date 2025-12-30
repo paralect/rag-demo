@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Button, Group, Paper, ScrollArea, Stack, Textarea, Title } from '@mantine/core';
 import { IconSend } from '@tabler/icons-react';
 import { MessageType, ROLE } from 'pages/chat/types';
-import { getFormattedPrompt } from 'pages/chat/utils';
 
 import { chatApi } from 'resources/chat';
 
@@ -10,7 +9,11 @@ import { ChatParams } from 'types';
 
 import Message from '../Message';
 
-const ChatBox = () => {
+interface ChatBoxProps {
+  selectedFileIds: string[];
+}
+
+const ChatBox = ({ selectedFileIds }: ChatBoxProps) => {
   const [messages, setMessages] = useState<MessageType[]>([]);
   const [prompt, setPrompt] = useState<string>('');
   const { mutate, data, isPending } = chatApi.useGenerateContent<ChatParams>();
@@ -20,7 +23,11 @@ const ChatBox = () => {
       setMessages([...messages, { role: ROLE.USER, text: prompt }]);
 
       const recentMessages = messages.slice(-6);
-      mutate({ content: getFormattedPrompt(recentMessages, prompt) });
+      mutate({
+        content: prompt,
+        selectedFileIds: selectedFileIds.length > 0 ? selectedFileIds : undefined,
+        recentMessages: recentMessages.map((m) => ({ role: m.role, text: m.text })),
+      });
       setPrompt('');
     }
   };
@@ -54,7 +61,7 @@ const ChatBox = () => {
             placeholder="Ask a question about your documents..."
             autosize
             minRows={1}
-            maxRows={5}
+            maxRows={2}
             style={{ flex: 1 }}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

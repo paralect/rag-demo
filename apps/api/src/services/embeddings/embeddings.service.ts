@@ -30,3 +30,8 @@ export const getEmbeddings = async (texts: string[]): Promise<number[][]> => {
 
   return embeddings;
 };
+
+export const getEmbedding = async (text: string): Promise<number[]> => {
+  const embeddings = await getEmbeddings([text]);
+  return embeddings[0] || [];
+};

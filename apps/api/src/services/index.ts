@@ -3,7 +3,8 @@ import * as authService from './auth/auth.service';
 import * as chatService from './chat/chat.service';
 import cloudStorageService from './cloud-storage/cloud-storage.service';
 import emailService from './email/email.service';
-import { getEmbeddings } from './embeddings/embeddings.service';
+import { getEmbedding, getEmbeddings } from './embeddings/embeddings.service';
+import { vectorSearch } from './embeddings/vector-search.service';
 import * as googleService from './google/google.service';
 import parserService from './parser/parser.service';
 import socketService from './socket/socket.service';
@@ -15,9 +16,11 @@ export {
   chatService,
   cloudStorageService,
   emailService,
+  getEmbedding,
   getEmbeddings,
   googleService,
   parserService,
   socketService,
   storage,
+  vectorSearch,
 };

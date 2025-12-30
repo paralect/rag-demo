@@ -9,7 +9,12 @@ import { chatApi } from 'resources/chat';
 
 import { FILE_STATUS } from 'types';
 
-const FilesLibrary = () => {
+interface FilesLibraryProps {
+  selectedFiles: string[];
+  onSelectedFilesChange: (files: string[]) => void;
+}
+
+const FilesLibrary = ({ selectedFiles, onSelectedFilesChange }: FilesLibraryProps) => {
   const { data: files = [], isLoading } = chatApi.useListFiles();
   const { mutate: uploadFile, isPending: isUploading } = chatApi.useUploadFile();
   const { mutate: deleteFile } = chatApi.useDeleteFile();
@@ -82,7 +87,18 @@ const FilesLibrary = () => {
               <Stack gap={0}>
                 {files.map((file) => (
                   <Group key={file.fileName} justify="space-between" p="xs">
-                    <Checkbox label={file.originalName} disabled={file.status !== FILE_STATUS.READY} />
+                    <Checkbox
+                      label={file.originalName}
+                      disabled={file.status !== FILE_STATUS.READY}
+                      checked={selectedFiles.includes(file.fileName)}
+                      onChange={(e) => {
+                        if (e.currentTarget.checked) {
+                          onSelectedFilesChange([...selectedFiles, file.fileName]);
+                        } else {
+                          onSelectedFilesChange(selectedFiles.filter((f) => f !== file.fileName));
+                        }
+                      }}
+                    />
 
                     <Flex align="center" gap="xs">
                       <Text size="xs" c="dimmed">
