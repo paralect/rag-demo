@@ -2,7 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 
 import config from 'config';
 
-const ai = new GoogleGenAI({ apiKey: config.OPENAI_API_KEY });
+const ai = new GoogleGenAI({ apiKey: config.GEMINI_API_KEY });
 
 const BATCH_SIZE = 15;
 

@@ -4,7 +4,7 @@ import { apiService } from 'services';
 
 import queryClient from 'query-client';
 
-import { ApiError, ChatParams, FileInfo, UploadedFile } from 'types';
+import { ApiError, ChatParams, FILE_STATUS, FileInfo, UploadedFile } from 'types';
 
 export const useGenerateContent = <T = ChatParams>() =>
   useMutation<string, ApiError, T>({
@@ -23,8 +23,16 @@ export const useUploadFile = () =>
         },
       }) as Promise<UploadedFile>;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['chat', 'files'] });
+    onSuccess: (data) => {
+      const currentFiles = queryClient.getQueryData<FileInfo[]>(['chat', 'files']) || [];
+      const newFile: FileInfo = {
+        fileName: data.fileName,
+        originalName: data.originalName || 'file',
+        size: data.size,
+        uploadedAt: new Date(),
+        status: FILE_STATUS.PROCESSING,
+      };
+      queryClient.setQueryData<FileInfo[]>(['chat', 'files'], [newFile, ...currentFiles]);
     },
   });
 
@@ -32,6 +40,9 @@ export const useListFiles = (options: Partial<UseQueryOptions<FileInfo[], ApiErr
   useQuery<FileInfo[], ApiError>({
     queryKey: ['chat', 'files'],
     queryFn: () => apiService.get('/chat/files') as Promise<FileInfo[]>,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    staleTime: 1000 * 60 * 5, // Consider data fresh for 5 minutes
     ...options,
   });
 

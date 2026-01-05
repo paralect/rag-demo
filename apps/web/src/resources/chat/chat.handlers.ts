@@ -28,7 +28,5 @@ socketService.on('file:status', (data) => {
     });
 
     queryClient.setQueryData<FileInfo[]>(['chat', 'files'], updatedFiles);
-  } else {
-    queryClient.invalidateQueries({ queryKey: ['chat', 'files'] });
   }
 });
